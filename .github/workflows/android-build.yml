@@ -156,9 +156,31 @@ jobs:
           fi
 
       - name: Run Unit Tests
+        id: unit_tests
         run: |
           set -o pipefail
-          ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee unit-test.log
+          ./gradlew :app:testDebugUnitTest --stacktrace --info 2>&1 | tee unit-test.log
+
+      - name: Print Unit Test Failure Details
+        if: failure() && steps.unit_tests.outcome == 'failure'
+        run: |
+          echo "### Unit Test / Compilation Failure Summary" >> "$GITHUB_STEP_SUMMARY"
+          if ls app/build/test-results/testDebugUnitTest/TEST-*.xml 1>/dev/null 2>&1; then
+            echo "Detected JUnit XML test results:"
+            grep -H -E 'failure|error|testcase' app/build/test-results/testDebugUnitTest/TEST-*.xml || true
+            echo '```xml' >> "$GITHUB_STEP_SUMMARY"
+            grep -H -E 'testsuite|failure|error' app/build/test-results/testDebugUnitTest/TEST-*.xml | head -n 60 >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No JUnit XML results produced (failure occurred before test execution, e.g., compilation)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f unit-test.log ]; then
+            echo "==== Last 100 lines of unit-test.log ===="
+            tail -n 100 unit-test.log
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 unit-test.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Build Debug APK
         run: |
