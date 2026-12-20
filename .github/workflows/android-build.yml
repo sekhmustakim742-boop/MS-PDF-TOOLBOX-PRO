@@ -56,17 +56,43 @@ jobs:
 
       - name: Accept Android SDK licenses & install required components
         run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_DIR" || { echo "::error::ANDROID_HOME / ANDROID_SDK_ROOT is not set!"; exit 1; }
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "cmdline-tools;latest" "platform-tools"
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" || true
-          if sdkmanager --list 2>/dev/null | grep -q "platforms;android-37"; then
-            sdkmanager "platforms;android-37"
+
+          # Query exact package IDs (column 1 of sdkmanager --list) so substring matches never happen.
+          AVAILABLE_PACKAGES=$(sdkmanager --list 2>/dev/null | awk '{print $1}' | sort -u)
+
+          TARGET_PLATFORM=""
+          if echo "$AVAILABLE_PACKAGES" | grep -Fxq "platforms;android-37.0"; then
+            TARGET_PLATFORM="platforms;android-37.0"
+          elif echo "$AVAILABLE_PACKAGES" | grep -Fxq "platforms;android-37"; then
+            TARGET_PLATFORM="platforms;android-37"
+          fi
+
+          if [ -z "$TARGET_PLATFORM" ]; then
+            echo "::error::Neither platforms;android-37.0 nor platforms;android-37 is available in the SDK repository!"
+            echo "Available Android platform packages:"
+            echo "$AVAILABLE_PACKAGES" | grep "^platforms;android-" || echo "(none)"
+            exit 1
+          fi
+
+          TARGET_BUILD_TOOLS=""
+          if echo "$AVAILABLE_PACKAGES" | grep -Fxq "build-tools;37.0.0"; then
+            TARGET_BUILD_TOOLS="build-tools;37.0.0"
+          elif echo "$AVAILABLE_PACKAGES" | grep -Fxq "build-tools;36.0.0"; then
+            TARGET_BUILD_TOOLS="build-tools;36.0.0"
           else
-            echo "::warning::platforms;android-37 not listed in current sdkmanager repository index; Gradle will attempt automatic resolution if available."
+            TARGET_BUILD_TOOLS=$(echo "$AVAILABLE_PACKAGES" | grep -E "^build-tools;[0-9]+\.[0-9]+\.[0-9]+$" | sort -V | tail -n 1 || true)
           fi
-          if sdkmanager --list 2>/dev/null | grep -q "build-tools;37.0.0"; then
-            sdkmanager "build-tools;37.0.0"
-          fi
+
+          test -n "$TARGET_BUILD_TOOLS" || { echo "::error::No stable build-tools package found in SDK repository!"; exit 1; }
+
+          echo "Installing exact SDK packages: $TARGET_PLATFORM and $TARGET_BUILD_TOOLS"
+          sdkmanager "$TARGET_PLATFORM" "$TARGET_BUILD_TOOLS"
 
       - name: Verify Android SDK installation
         run: |
@@ -75,13 +101,15 @@ jobs:
           test -d "$SDK_DIR" || { echo "::error::Android SDK directory does not exist: $SDK_DIR"; exit 1; }
           which sdkmanager || { echo "::error::sdkmanager not found on PATH!"; exit 1; }
           which adb || { echo "::error::adb (platform-tools) not found on PATH!"; exit 1; }
-          echo "ANDROID_HOME=$SDK_DIR"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           sdkmanager --version
           adb version
           echo "Installed platforms:"
           ls -1 "$SDK_DIR/platforms" 2>/dev/null || echo "(none)"
           echo "Installed build-tools:"
           ls -1 "$SDK_DIR/build-tools" 2>/dev/null || echo "(none)"
+          test -d "$SDK_DIR/platforms/android-37.0" || test -d "$SDK_DIR/platforms/android-37" || { echo "::error::API 37 platform directory missing after installation!"; exit 1; }
 
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@v4
