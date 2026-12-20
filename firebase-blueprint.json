@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's optional backup settings and preferences stored under their own UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in profile."
+        },
+        "autoBackupEnabled": {
+          "type": "boolean",
+          "description": "Whether the user opted in to automatic metadata sync."
+        },
+        "defaultQuality": {
+          "type": "integer",
+          "description": "Default PDF compression quality (10-100)."
+        },
+        "defaultPageSize": {
+          "type": "string",
+          "enum": ["A4", "A3", "A5", "LETTER", "LEGAL"],
+          "description": "Default PDF page size."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "bn", "hi"],
+          "description": "Selected UI language code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation/update."
+        }
+      },
+      "required": ["userId", "displayName", "autoBackupEnabled", "defaultQuality", "defaultPageSize", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "BackupRecord": {
+      "title": "BackupRecord",
+      "description": "Metadata record for a user-consented PDF cloud backup entry. Actual encrypted blobs require Firebase Storage manual setup.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Document filename (no paths)."
+        },
+        "originalSizeBytes": {
+          "type": "integer",
+          "description": "Size of document in bytes."
+        },
+        "pageCount": {
+          "type": "integer",
+          "description": "Number of pages in the PDF."
+        },
+        "sha256Hash": {
+          "type": "string",
+          "description": "SHA-256 integrity hash of the PDF file."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "SYNCED", "FAILED", "RESTORED"],
+          "description": "Current backup metadata sync status."
+        },
+        "toolAction": {
+          "type": "string",
+          "description": "Last PDF tool operation applied to this file."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional user note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation/update."
+        }
+      },
+      "required": ["userId", "fileName", "originalSizeBytes", "pageCount", "sha256Hash", "status", "toolAction", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile and backup preferences."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupRecord" },
+      "description": "Owner-isolated PDF backup metadata records."
+    }
+  }
+}

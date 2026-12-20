@@ -1,0 +1,46 @@
+# Gradle & Build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local machine & IDE files
+local.properties
+*.iml
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetDropDown.xml
+.idea/gradle.xml
+.DS_Store
+Thumbs.db
+
+# Secrets, private keys & signing keystores (NEVER commit)
+.env
+.env.local
+*.env
+!.env.example
+debug.keystore
+debug.keystore.base64
+*.jks
+*.keystore
+*.p12
+*.key
+my-upload-key.jks
+app/google-services.json
+
+# AI Studio / local temporary exports & debug logs
+.android-preview/
+.build-outputs/
+MS_PDF_TOOLBOX_PRO/EXPORT/
+*-debug.log
+firebase-debug.log
+firestore-debug.log
+*.hprof
+*.log

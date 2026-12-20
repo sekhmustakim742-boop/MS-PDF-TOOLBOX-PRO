@@ -1,0 +1,6 @@
+{
+  "name": "MS PDF TOOLBOX PRO",
+  "description": "Complete offline PDF toolbox by MUSTAKIM with compress, merge, split, resize, convert, edit, scan, OCR, sign, protect, unlock, file manager, and optional Google Cloud backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
